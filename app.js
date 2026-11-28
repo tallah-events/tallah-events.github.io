@@ -33,6 +33,7 @@ function applyLang(){
   const html=document.documentElement; html.lang=lang; html.dir=lang==="ar"?"rtl":"ltr";
   $$("[data-en]").forEach(el=>{ if(el.dataset.ar===undefined) el.dataset.ar=el.innerHTML; el.innerHTML= lang==="en"?el.dataset.en:el.dataset.ar; });
   $$("[data-en-alt]").forEach(el=>{ if(el.dataset.arAlt===undefined) el.dataset.arAlt=el.alt; el.alt=lang==="en"?el.dataset.enAlt:el.dataset.arAlt; });
+  $$("[data-en-aria]").forEach(el=>{ if(el.dataset.arAria===undefined) el.dataset.arAria=el.getAttribute("aria-label")||""; el.setAttribute("aria-label",lang==="en"?el.dataset.enAria:el.dataset.arAria); });
   $$("[data-lang-toggle]").forEach(b=>{b.textContent=lang==="ar"?"English":"العربية";b.setAttribute("aria-label",lang==="ar"?"Switch to English":"التبديل إلى العربية");});
   document.title=t("طَلّة 2027 | احجز جناحك في ذا أرينا الرياض — 11–16 يناير","Tallah 2027 | Book your booth at The Arena Riyadh, 11–16 Jan");
   $("#map").setAttribute("aria-label",t("مخطط قاعة تياترو التفاعلي","Interactive Teatro hall floor plan"));
@@ -220,6 +221,91 @@ function closeLb(){lb.hidden=true;document.body.style.overflow="";$("#openPlan")
 $("#openPlan").onclick=openLb;lb.querySelector(".lb-close").onclick=closeLb;
 lb.addEventListener("click",e=>{if(e.target===lb)closeLb();});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!lb.hidden)closeLb();});
+/* ---------- designs gallery lightbox ---------- */
+(function(){
+  const lb=$("#designLb");
+  if(!lb) return;
+  const titleEl=$("#designLbTitle");
+  const imgEl=$("#designLbImg");
+  const webpEl=$("#designLbWebp");
+  const cards=$$("#designs .design-card");
+  const items=cards.map(card=>{
+    const img=card.querySelector("img");
+    const source=card.querySelector("source");
+    const h=card.querySelector("h3");
+    return {
+      href:card.querySelector("a").getAttribute("href"),
+      webp:source?source.getAttribute("srcset"):"",
+      w:img.getAttribute("width"),
+      h:img.getAttribute("height"),
+      altAr:img.dataset.arAlt||img.alt,
+      altEn:img.dataset.enAlt||img.alt,
+      titleAr:h?h.dataset.ar||h.textContent.trim():"",
+      titleEn:h?h.dataset.en||h.textContent.trim():""
+    };
+  });
+  let idx=0, lastFocus=null, startX=0;
+
+  function applyItem(){
+    const it=items[idx];
+    if(!it) return;
+    titleEl.dataset.ar=it.titleAr;
+    titleEl.dataset.en=it.titleEn;
+    titleEl.textContent=lang==="en"?it.titleEn:it.titleAr;
+    if(webpEl) webpEl.srcset=it.webp||"";
+    imgEl.src=it.href;
+    imgEl.width=it.w; imgEl.height=it.h;
+    imgEl.alt=lang==="en"?it.altEn:it.altAr;
+    lb.querySelector(".gal-lb-nav.prev").disabled=items.length<2;
+    lb.querySelector(".gal-lb-nav.next").disabled=items.length<2;
+  }
+  function openGal(i, from){
+    if($("#planLb")&&!$("#planLb").hidden){ $("#planLb").hidden=true; }
+    idx=(i+items.length)%items.length;
+    lastFocus=from||document.activeElement;
+    lb.hidden=false;
+    document.body.style.overflow="hidden";
+    applyItem();
+    lb.querySelector(".lb-close").focus();
+  }
+  function closeGal(){
+    if(lb.hidden) return;
+    lb.hidden=true;
+    document.body.style.overflow="";
+    if(lastFocus&&typeof lastFocus.focus==="function") lastFocus.focus();
+  }
+  function step(d){ idx=(idx+d+items.length)%items.length; applyItem(); }
+
+  cards.forEach((card,i)=>{
+    const a=card.querySelector("[data-gallery]");
+    if(!a) return;
+    a.addEventListener("click",e=>{e.preventDefault();openGal(i,a);});
+  });
+  lb.querySelector(".lb-close").addEventListener("click",closeGal);
+  lb.querySelector(".gal-lb-nav.prev").addEventListener("click",()=>step(-1));
+  lb.querySelector(".gal-lb-nav.next").addEventListener("click",()=>step(1));
+  lb.addEventListener("click",e=>{if(e.target===lb)closeGal();});
+  document.addEventListener("keydown",e=>{
+    if(lb.hidden) return;
+    if(e.key==="Escape"){e.preventDefault();closeGal();return;}
+    const rtl=document.documentElement.dir==="rtl";
+    if(e.key==="ArrowLeft"){e.preventDefault();step(rtl?1:-1);}
+    if(e.key==="ArrowRight"){e.preventDefault();step(rtl?-1:1);}
+    if(e.key==="Home"){e.preventDefault();idx=0;applyItem();}
+    if(e.key==="End"){e.preventDefault();idx=items.length-1;applyItem();}
+  });
+  const stage=lb.querySelector(".gal-lb-stage");
+  stage.addEventListener("touchstart",e=>{startX=e.changedTouches[0].clientX;},{passive:true});
+  stage.addEventListener("touchend",e=>{
+    const dx=e.changedTouches[0].clientX-startX;
+    if(Math.abs(dx)<40) return;
+    const rtl=document.documentElement.dir==="rtl";
+    step(dx>0?(rtl?1:-1):(rtl?-1:1));
+  },{passive:true});
+
+  const prevApply=applyLang;
+  applyLang=function(){prevApply(); if(!lb.hidden) applyItem();};
+})();
 /* ---------- init ---------- */
 applyLang();
 vb=homeVB();setVB();
