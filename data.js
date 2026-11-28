@@ -8,7 +8,7 @@
    القيم المسموحة: available | held | reserved | unavailable
    ============================================================ */
 window.TALLAH = {
-  phone: "966541102224",
+  phone: "966591321956",
   vat: 0.15,
   STATUS_OVERRIDES: {},
   categories: {
